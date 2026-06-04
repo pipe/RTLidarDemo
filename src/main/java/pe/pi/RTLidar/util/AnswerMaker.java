@@ -16,7 +16,7 @@ import java.util.Arrays;
  */
 public class AnswerMaker {
 
-    public static String makeAnswer(ArrayList<RTCIceCandidate> cs, String ufrag, String upass,  String fingerprint,String sessionId) {
+    public static String makeAnswer(ArrayList<RTCIceCandidate> cs, String ufrag, String upass, String fingerprint, String to, String from, String sessionId) {
         GsonBuilder builder = new GsonBuilder();
         var gson = builder.create();
         var ans = new NegotiationData.Answer();
@@ -33,6 +33,8 @@ public class AnswerMaker {
         ans.dtls.fingerprint =Arrays.stream(fingerprint.split(":")).map((hexS)-> Integer.parseInt(hexS, 16)).toArray(Integer[]::new);
         ans.dtls.fingerprintDigestAlgorithm= "sha-256";
         ans.sessionId = sessionId;
+        ans.to = to;
+        ans.from=from;
         var ret = gson.toJson(ans);
         return ret;
     }

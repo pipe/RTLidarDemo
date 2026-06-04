@@ -18,16 +18,13 @@
  */
 package pe.pi.RTLidar;
 
+import pe.pi.RTLidar.util.OAWsListener;
 import com.phono.srtplight.Log;
-import com.sun.net.httpserver.HttpHandlers;
-import com.sun.net.httpserver.HttpServer;
-import com.sun.net.httpserver.Request;
-import com.sun.net.httpserver.SimpleFileServer;
-import com.sun.net.httpserver.SimpleFileServer.OutputLevel;
 import java.io.IOException;
 import java.net.DatagramPacket;
-import java.net.InetSocketAddress;
-import java.nio.file.Path;
+import java.net.URISyntaxException;
+import java.net.http.HttpClient;
+import java.net.http.WebSocket;
 import java.security.InvalidKeyException;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
@@ -35,72 +32,59 @@ import java.security.NoSuchProviderException;
 import java.security.SecureRandom;
 import java.security.SignatureException;
 import java.security.cert.CertificateException;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Predicate;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import static pe.pi.RTLidar.RTLidar.port;
 import pe.pi.RTLidar.richbeam.UDPListener;
-import pe.pi.RTLidar.util.OAServer;
+import com.sun.net.httpserver.HttpServer;
+import com.sun.net.httpserver.SimpleFileServer;
+import com.sun.net.httpserver.SimpleFileServer.OutputLevel;
+import java.net.InetSocketAddress;
+import java.nio.file.Path;
 
 /**
  *
  * @author thp
  */
-public class CommandLine {
-
+public class P2PLidar {
     static final Path CWD = Path.of("./static").toAbsolutePath();
-    static final SecureRandom random = new SecureRandom();
 
-    public static void main(String args[]) throws IOException {
+    static final SecureRandom random = new SecureRandom();
+    static Map<String, RTLidar> clients = Collections.synchronizedMap(new HashMap());
+
+    public static void main(String args[]) throws IOException, URISyntaxException {
         Log.setLevel(Log.INFO);
         java.security.Security.insertProviderAt(new BouncyCastleProvider(), 0);
 
-        var fileHandler = SimpleFileServer.createFileHandler(CWD);
 
-        Map<String, RTLidar> clients = Collections.synchronizedMap(new HashMap());
-
-        var LOOPBACK_ADDR = new InetSocketAddress("localhost", 8001);
-        Predicate<Request> IS_POST = r -> r.getRequestMethod().equals("POST");
         try {
             DTLS.mkCertNKey();
-        } catch (IOException | InvalidKeyException | KeyStoreException | NoSuchAlgorithmException | NoSuchProviderException | SignatureException | CertificateException x){
+        } catch (IOException | InvalidKeyException | KeyStoreException | NoSuchAlgorithmException | NoSuchProviderException | SignatureException | CertificateException x) {
             Log.error("Can't make cert" + x.getMessage());
             System.exit(-1);
         }
-        var oas = new OAServer() {
-            @Override
-            public String makeAnswer(String offer) {
-                String ret = null;
-                try {
-                    RTLidar li = new RTLidar(offer) {
-                        void stopped() {
-                            Log.info("delete client session " + session);
-                            clients.remove(session);
-                        }
-                    };
-                    String session = li.getSessionId();
-                    Log.info("added new client session " + session);
-                    ret = li.makeAnswer();
 
-                    clients.put(session, li);
+        var fileHandler = SimpleFileServer.createFileHandler(CWD);
 
-                } catch (Exception ex) {
-                    Log.error("Can't make answer" + ex.getMessage());
-                }
-                return ret;
-            }
-
-        };
-
-        var handler = HttpHandlers.handleOrElse(IS_POST, oas, fileHandler);
+        var LOOPBACK_ADDR = new InetSocketAddress("localhost", 8001);
         var outputFilter = SimpleFileServer.createOutputFilter(System.out, OutputLevel.VERBOSE);
-        var server = HttpServer.create(LOOPBACK_ADDR, 10, "/", handler, outputFilter);
+        var server = HttpServer.create(LOOPBACK_ADDR, 10, "/", fileHandler, outputFilter);
         server.start();
 
+
         Log.info(" Server started on port 8001");
+         
+
+        String finger = UUID.randomUUID().toString();
+        String base = "wss://pi.pe/websocket/?finger=";
+        String wss = base + "RTL" + finger;
+        P2PLidar lid = new P2PLidar(wss);
 
         try {
             UDPListener l = new UDPListener(port) {
@@ -123,6 +107,48 @@ public class CommandLine {
         } catch (Exception ex) {
             Log.error("cant connect to Lidar " + ex);
         }
+        Log.info("lidar.html?id=RTL"+finger);
+    }
 
+    private final String wss;
+    private boolean failed = false;
+    private static String prefix = "ZZ"; // avoids clashes with Hex based actual client ids
+    private static ScheduledExecutorService ex;
+    private static ExecutorService mex;
+
+    WebSocket.Builder wsbuilder;
+
+    private P2PLidar(String wss) throws IOException, URISyntaxException {
+        this.wss = wss;
+
+        if (mex == null) {
+            mex = Executors.newFixedThreadPool(1);
+        }
+        wsbuilder = HttpClient.newBuilder().executor(mex).build().newHttpClient()
+                .newWebSocketBuilder();
+        OAWsListener wsl = new OAWsListener(wsbuilder, wss) {
+            @Override
+            public String makeAnswer(String offer) {
+                String ret = null;
+                try {
+                    RTLidar li = new RTLidar(offer) {
+                        @Override
+                        void stopped() {
+                            Log.info("delete client session " + session);
+                            clients.remove(session);
+                        }
+                    };
+                    String session = li.getSessionId();
+                    Log.info("added new client session " + session);
+                    ret = li.makeAnswer();
+
+                    clients.put(session, li);
+
+                } catch (Exception ex) {
+                    Log.error("Can't make answer" + ex.getMessage());
+                }
+                return ret;
+            }
+        };
     }
 }

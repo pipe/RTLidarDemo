@@ -70,4 +70,12 @@ public class OfferParser {
     public String getFingerprint() {
         return off.dtls.getFingerprint();
     }
+
+    public String getFrom() {
+        return off.from;
+    }
+
+    public String getTo() {
+        return off.to;
+    }
 }

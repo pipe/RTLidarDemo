@@ -14,6 +14,9 @@ public class NegotiationData {
         Candidate[] candidates;
         DTLSInfo dtls;
         String sessionId;
+        String from;
+        String to;
+
     }
 
     public static class Answer {
@@ -21,6 +24,8 @@ public class NegotiationData {
         Candidate[] candidates;
         DTLSInfo dtls;
         String sessionId;
+        String from;
+        String to;
 
     }
 
@@ -31,6 +36,7 @@ public class NegotiationData {
         String address;
         Integer port;
         String type;
+
 
         @Override
         public String toString() {
