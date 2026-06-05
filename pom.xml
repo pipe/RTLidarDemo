@@ -101,7 +101,7 @@
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <manifestEntries>
-                                        <Main-Class>pe.pi.RTLidar.CommandLine</Main-Class>
+                                        <Main-Class>pe.pi.RTLidar.P2PLidar</Main-Class>
                                         <X-Compile-Source-JDK>${maven.compile.source}</X-Compile-Source-JDK>
                                         <X-Compile-Target-JDK>${maven.compile.target}</X-Compile-Target-JDK>
                                     </manifestEntries>

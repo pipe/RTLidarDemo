@@ -65,7 +65,7 @@ public class CommandLine {
         var LOOPBACK_ADDR = new InetSocketAddress("localhost", 8001);
         Predicate<Request> IS_POST = r -> r.getRequestMethod().equals("POST");
         try {
-            DTLS.mkCertNKey();
+            RTDTLS.mkCertNKey();
         } catch (IOException | InvalidKeyException | KeyStoreException | NoSuchAlgorithmException | NoSuchProviderException | SignatureException | CertificateException x){
             Log.error("Can't make cert" + x.getMessage());
             System.exit(-1);

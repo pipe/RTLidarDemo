@@ -20,8 +20,8 @@ import pe.pi.RTLidar.util.OfferParser;
  */
 public abstract class RTLidar {
 
-    ICE slice;
-    DTLS dtls;
+    RTICE slice;
+    RTDTLS dtls;
     String ffp;
     String session;
     Boolean gathering = false;
@@ -35,7 +35,7 @@ public abstract class RTLidar {
         ffp = op.getFingerprint();
         session = op.getSessionId();
         try {
-            slice = new ICE(CommandLine.random) {
+            slice = new RTICE(CommandLine.random) {
                 @Override
                 void onGathered() {
                     Log.info("Got local ip address(es)");
@@ -67,7 +67,7 @@ public abstract class RTLidar {
                     dtls.start(cdt, ffp);
                 }
             };
-            dtls = new DTLS() {
+            dtls = new RTDTLS() {
                 @Override
                 public void onReady(DTLSTransport trans) {
                     Log.info("DTLS complete.");

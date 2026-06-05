@@ -29,7 +29,6 @@ import java.security.InvalidKeyException;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
 import java.security.NoSuchProviderException;
-import java.security.SecureRandom;
 import java.security.SignatureException;
 import java.security.cert.CertificateException;
 import java.util.Collections;
@@ -38,14 +37,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import static pe.pi.RTLidar.RTLidar.port;
 import pe.pi.RTLidar.richbeam.UDPListener;
-import com.sun.net.httpserver.HttpServer;
-import com.sun.net.httpserver.SimpleFileServer;
-import com.sun.net.httpserver.SimpleFileServer.OutputLevel;
-import java.net.InetSocketAddress;
 import java.nio.file.Path;
 
 /**
@@ -55,7 +49,6 @@ import java.nio.file.Path;
 public class P2PLidar {
     static final Path CWD = Path.of("./static").toAbsolutePath();
 
-    static final SecureRandom random = new SecureRandom();
     static Map<String, RTLidar> clients = Collections.synchronizedMap(new HashMap());
 
     public static void main(String args[]) throws IOException, URISyntaxException {
@@ -64,21 +57,13 @@ public class P2PLidar {
 
 
         try {
-            DTLS.mkCertNKey();
+            RTDTLS.mkCertNKey();
         } catch (IOException | InvalidKeyException | KeyStoreException | NoSuchAlgorithmException | NoSuchProviderException | SignatureException | CertificateException x) {
             Log.error("Can't make cert" + x.getMessage());
             System.exit(-1);
         }
 
-        var fileHandler = SimpleFileServer.createFileHandler(CWD);
 
-        var LOOPBACK_ADDR = new InetSocketAddress("localhost", 8001);
-        var outputFilter = SimpleFileServer.createOutputFilter(System.out, OutputLevel.VERBOSE);
-        var server = HttpServer.create(LOOPBACK_ADDR, 10, "/", fileHandler, outputFilter);
-        server.start();
-
-
-        Log.info(" Server started on port 8001");
          
 
         String finger = UUID.randomUUID().toString();
@@ -107,19 +92,17 @@ public class P2PLidar {
         } catch (Exception ex) {
             Log.error("cant connect to Lidar " + ex);
         }
-        Log.info("lidar.html?id=RTL"+finger);
+        Log.info("To open chromium");
+        Log.info("/Applications/Google\\ Chrome\\ Canary.app/Contents/MacOS/Google\\ Chrome\\ Canary --enable-blink-features=RTCRtpTransport "
+        +" "+"https://dev.pi.pe/droid/lidar.html\\?id=RTL"+finger+ "&");
     }
 
-    private final String wss;
-    private boolean failed = false;
-    private static String prefix = "ZZ"; // avoids clashes with Hex based actual client ids
-    private static ScheduledExecutorService ex;
+
     private static ExecutorService mex;
 
     WebSocket.Builder wsbuilder;
 
     private P2PLidar(String wss) throws IOException, URISyntaxException {
-        this.wss = wss;
 
         if (mex == null) {
             mex = Executors.newFixedThreadPool(1);

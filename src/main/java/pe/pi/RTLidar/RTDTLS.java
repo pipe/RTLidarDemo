@@ -61,7 +61,7 @@ import pe.pi.RTLidar.util.DTLSServer;
  *
  * @author thp
  */
-public abstract class DTLS {
+public abstract class RTDTLS {
 
     DTLSServer bcdtls;
     static BcTlsCrypto crypto = new BcTlsCrypto(CommandLine.random);
@@ -69,7 +69,7 @@ public abstract class DTLS {
     private static TlsCertificate cert;
     RTCDtlsTransport dtlsT;
 
-    public DTLS() {
+    public RTDTLS() {
     }
 
     public void stop() {

@@ -50,7 +50,7 @@ import java.util.ArrayList;
  *
  * @author thp
  */
-public abstract class ICE {
+public abstract class RTICE {
 
     RTCIceTransport ice;
 
@@ -63,7 +63,7 @@ public abstract class ICE {
     private RTCIceParameters answerParams = null;
     SingleThreadNioIceEngine tie;
 
-    public ICE(SecureRandom sr) {
+    public RTICE(SecureRandom sr) {
 
         lufrag = Long.toString(sr.nextLong(), 36).replace("-", "");
         lupass = (new BigInteger(130, sr).toString(32)).replace("-", "");
