@@ -24,7 +24,6 @@ public abstract class RTLidar {
     RTDTLS dtls;
     String ffp;
     String session;
-    Boolean gathering = false;
     static int port = 2368;
     OfferParser op;
     final Object sliceLock = new Object();
@@ -41,7 +40,6 @@ public abstract class RTLidar {
                     Log.info("Got local ip address(es)");
                     synchronized (sliceLock) {
                         sliceLock.notify();
-                        gathering = false;
                     }
                 }
 
@@ -116,13 +114,12 @@ public abstract class RTLidar {
 
     String makeAnswer() throws Exception {
         String ans = "{error:}";
-        gathering = true;
 
         slice.gather();
 
         ArrayList<RTCIceCandidate> cs = null;
         synchronized (sliceLock) {
-            sliceLock.wait(20000);
+            sliceLock.wait(10000);
             cs = slice.getCandidates();
         }
         if (cs != null) {

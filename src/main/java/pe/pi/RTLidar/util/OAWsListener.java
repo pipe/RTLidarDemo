@@ -19,18 +19,13 @@ import java.util.concurrent.TimeUnit;
 public abstract class OAWsListener implements WebSocket.Listener {
 
     final String myAddress;
-    private long pingSeen;
-    boolean offer = false;
     WebSocket ws;
-    long sent;
     StringBuffer prev;
-    private boolean failed;
     private final String wssUrl;
 
     public OAWsListener(Builder wsbuilder, String wss) throws URISyntaxException, IOException {
         wssUrl = myAddress = wss;
         makeWs(wsbuilder);
-
     }
 
     abstract public String makeAnswer(String offer);
@@ -38,14 +33,12 @@ public abstract class OAWsListener implements WebSocket.Listener {
     @Override
     public void onError(WebSocket webSocket, Throwable error) {
         Log.error("got error on " + myAddress + " ->" + error.getMessage());
-        failed = true;
         WebSocket.Listener.super.onError(webSocket, error); //To change body of generated methods, choose Tools | Templates.
     }
 
     @Override
     public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
         Log.debug("got disconnected on " + myAddress + " ->" + reason + " " + statusCode);
-        failed = (statusCode != WebSocket.NORMAL_CLOSURE);
         return WebSocket.Listener.super.onClose(webSocket, statusCode, reason); //To change body of generated methods, choose Tools | Templates.
     }
 
@@ -94,7 +87,6 @@ public abstract class OAWsListener implements WebSocket.Listener {
         wsbuilder.connectTimeout(Duration.ofMillis(50000)).buildAsync(dcUri, this).whenCompleteAsync((result, ex) -> {
             if (ex != null) {
                 Log.error("open failed on " + dcUri + " because " + ex.getMessage());
-                failed = true;
             } else {
                 Log.debug("connected on " + dcUri);
             }

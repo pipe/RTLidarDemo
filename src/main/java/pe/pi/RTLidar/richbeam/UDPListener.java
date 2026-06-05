@@ -4,17 +4,16 @@
  */
 package pe.pi.RTLidar.richbeam;
 
+import com.phono.srtplight.Log;
 import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.net.InetAddress;
 
 /**
  *
@@ -58,7 +57,7 @@ public abstract class UDPListener {
                         hark(p);
                     });
                 } catch (SocketTimeoutException ex) {
-                    System.err.println("Tick " + n);
+                    Log.debug("Tick " + n);
                     n++;
                 } catch (IOException x) {
                     System.err.println("quitting because Exception " + x.getMessage());

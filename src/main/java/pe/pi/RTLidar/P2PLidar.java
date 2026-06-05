@@ -47,8 +47,6 @@ import java.nio.file.Path;
  * @author thp
  */
 public class P2PLidar {
-    static final Path CWD = Path.of("./static").toAbsolutePath();
-
     static Map<String, RTLidar> clients = Collections.synchronizedMap(new HashMap());
 
     public static void main(String args[]) throws IOException, URISyntaxException {

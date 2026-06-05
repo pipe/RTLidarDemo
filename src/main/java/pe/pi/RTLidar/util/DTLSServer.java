@@ -23,7 +23,6 @@ package pe.pi.RTLidar.util;
 import com.phono.srtplight.Log;
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.security.cert.CertificateException;
 import java.util.Hashtable;
 import java.util.Vector;
 import org.bouncycastle.crypto.params.AsymmetricKeyParameter;
