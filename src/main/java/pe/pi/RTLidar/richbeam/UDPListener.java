@@ -39,7 +39,7 @@ public abstract class UDPListener {
                 rate = (sent[0] * 1000) / (now - then);
                 sent[1] = sent[0];
             }
-            System.err.println("lidar rate is " + rate + " packets/s");
+            Log.info("lidar rate is " + rate + " packets/s");
             if ((listener == null) && (sched != null)){
                 sched.cancel(true);
             }
