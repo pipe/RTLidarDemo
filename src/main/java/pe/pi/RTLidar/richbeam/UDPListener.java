@@ -30,14 +30,16 @@ public abstract class UDPListener {
     public UDPListener(int port) throws SocketException {
         ds = new DatagramSocket(port);
         long[] sent = new long[2];
-        long then = System.currentTimeMillis();
+        long[] when = new long[2];
+        when[0] = System.currentTimeMillis();
         ds.setSoTimeout(1000);
         sched = exec.scheduleWithFixedDelay(() -> {
             long rate = 0;
-            if (sent[0] > sent[1]) {
-                long now = System.currentTimeMillis();
-                rate = (sent[0] * 1000) / (now - then);
-                sent[1] = sent[0];
+            if (sent[1] > sent[0]) {
+                when[1]= System.currentTimeMillis();
+                rate = ((sent[1] - sent[0]) * 1000) / (when[1] - when[0]);
+                sent[0] = sent[1];
+                when[0] = when[1];
             }
             Log.info("lidar rate is " + rate + " packets/s");
             if ((listener == null) && (sched != null)){
@@ -52,7 +54,7 @@ public abstract class UDPListener {
                 var p = new DatagramPacket(data, PSIZE);
                 try {
                     ds.receive(p);
-                    sent[0]++;
+                    sent[1]++;
                     exec.submit(() -> {
                         hark(p);
                     });
